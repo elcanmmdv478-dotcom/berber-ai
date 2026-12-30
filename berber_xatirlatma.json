@@ -1,0 +1,116 @@
+{
+  "name": "Berber xatirlatma",
+  "nodes": [
+    {
+      "id": "0",
+      "name": "Hər dəqiqə",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "240",
+      "name": "1 saat qalanları tap",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT r.id, r.ad, r.telefon, x.ad AS xidmet,\n       to_char(r.baslama, 'HH24:MI') AS saat\nFROM rezerv r\nJOIN xidmet x ON x.kod = r.xidmet_kod\nWHERE r.status = 'aktiv'\n  AND r.xatirladilib = false\n  AND r.baslama > now() AT TIME ZONE 'Asia/Baku'\n  AND r.baslama <= (now() AT TIME ZONE 'Asia/Baku') + interval '1 hour'\nORDER BY r.baslama;",
+        "options": {}
+      }
+    },
+    {
+      "id": "480",
+      "name": "Xatırlatma göndər",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "chatId": "CHAT_ID_BURA",
+        "text": "={{ `Salam, ${$json.ad}! Bu gün saat ${$json.saat} üçün bərbərdə randevunuz var: ${$json.xidmet}. Sizi gözləyirik.`.replace(/[<>&]/g, '') }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      }
+    },
+    {
+      "id": "720",
+      "name": "Göndərildi yaz",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE rezerv SET xatirladilib = true WHERE id = $1;",
+        "options": {
+          "queryReplacement": "={{ $('1 saat qalanları tap').item.json.id }}"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Hər dəqiqə": {
+      "main": [
+        [
+          {
+            "node": "1 saat qalanları tap",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1 saat qalanları tap": {
+      "main": [
+        [
+          {
+            "node": "Xatırlatma göndər",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Xatırlatma göndər": {
+      "main": [
+        [
+          {
+            "node": "Göndərildi yaz",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Baku"
+  },
+  "pinData": {},
+  "active": false
+}

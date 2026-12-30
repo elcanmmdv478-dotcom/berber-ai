@@ -1,0 +1,23 @@
+name: berber
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: berber_db
+    environment:
+      POSTGRES_USER: berber
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: berber
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - berber_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    container_name: berber_redis
+    ports:
+      - "127.0.0.1:6379:6379"
+
+volumes:
+  berber_data:

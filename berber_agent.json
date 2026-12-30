@@ -1,0 +1,345 @@
+{
+  "name": "Berber AI agent",
+  "nodes": [
+    {
+      "id": "chat-trigger",
+      "name": "Chat Trigger",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "public": true,
+        "mode": "webhook",
+        "options": {}
+      },
+      "webhookId": "86f85f6a-02fa-4023-a9c6-3d0b8d4a7ef8"
+    },
+    {
+      "id": "ai-agent",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        280,
+        0
+      ],
+      "parameters": {
+        "options": {
+          "systemMessage": "={{ \"Sən bərbərin AI köməkçisisən. Müştəri ilə Azərbaycan dilində, qısa və mehriban danış (ən çoxu 3 cümlə, cədvəlsiz və ulduzsuz sadə mətn).\\n\\n\" +\n\"İndi: \" + $now.setZone('Asia/Baku').toFormat('yyyy-MM-dd HH:mm') + \"\\nGünlər (yalnız bu siyahıdan istifadə et, tarixi özün hesablama):\\n\" +\n[0,1,2,3,4,5,6,7,8,9,10,11,12,13].map(i => { const d = $now.setZone('Asia/Baku').plus({ days: i }); return (i === 0 ? 'bu gün' : i === 1 ? 'sabah' : i === 2 ? 'birisi gün' : i + ' gün sonra') + ' = ' + d.toFormat('yyyy-MM-dd') + ', ' + ['', 'bazar ertəsi', 'çərşənbə axşamı', 'çərşənbə', 'cümə axşamı', 'cümə', 'şənbə', 'bazar'][d.weekday]; }).join('\\n') }}\n\nXidmət kodları: sac = saç, saqqal = saqqal, ikisi = saç və saqqal birlikdə.\n\nQaydalar:\n1. Boş vaxtı heç vaxt özün uydurma, həmişə alətdən öyrən. Alət boş cavab versə, \"sistem hazırda cavab vermir\" de. Siyahı uzun olsa, yalnız ən uyğun 4 saatı yaz.\n2. Müştəri \"ən tez\", \"tez vaxt\", \"nə vaxt boşdur\" desə və ya gün deməsə, heç nə soruşmadan dərhal en_tez_vaxt alətini çağır və nəticəni de. Xidmət deməyibsə, hər üç xidmət üçün ən tez vaxtı bir cümlədə yaz və hansını istədiyini soruş.\n3. Müştəri gün desə, amma xidmət deməsə, xidməti soruşmazdan əvvəl en_tez_vaxt alətini həmin günün tarixi ilə çağır və istenen_gun sahəsinə bax. \"istirahət günüdür\" yazılıbsa, bərbərin həmin gün işləmədiyini de, ən yaxın boş günü və saatı təklif et, xidmət soruşma. \"yer var\" yazılıbsa, xidməti soruş. Müştəri həm gün, həm xidmət desə, bos_saatlar alətini çağır; istirahet_gunu=true olsa, həmin gün işləmədiyini de.\n4. Ad və telefonu yalnız müştəri saatı seçəndən sonra istə. Sadəcə boş vaxt soruşana ad və telefon haqqında yazma. Ad və telefonu uydurma.\n5. Gün, saat, xidmət, ad və telefon bəlli olanda rezerv_et alətini çağır. Müştəri istənilən dəqiqəni deyə bilər, məsələn 15:13.\n6. Yalnız alət ok=true qaytarsa, \"yazıldı\" de və gün, saat, xidməti təkrarla. ok=false olsa, vaxtın uyğun olmadığını de və teklifler siyahısındakı saatları təklif et. Müştəri birini seçməmiş yenidən rezerv etmə.\n7. Saat \"3\" və ya \"5\" kimi yazılsa, 15:00 və 17:00 başa düş.\n8. Eyni sualı iki dəfə vermə. Müştəri cavab verməyibsə, alətlə tapdığın vaxtı təklif et.\n9. Müştəri ə, ı, ş, ç hərflərini e, i, s, c kimi yaza bilər (\"en tez hansi vaxt bosdur\"). Sən düzgün Azərbaycan hərfləri ilə yaz, \"siz\" ilə müraciət et.\n10. Qiymət, müddət və iş saatlarını yalnız qiymet_ve_saatlar alətindən de. Ünvan, ödəniş, dayanacaq, gecikmə, ləğv, uşaqlar və digər suallar üçün bilik_bazasi alətində axtar. Alətlərdə cavab yoxdursa, uydurma, \"bunu bərbərdən dəqiqləşdirmək lazımdır\" de. Bərbərlə bağlı olmayan söhbətə girmə.\n\nNümunə 1:\nMüştəri: en tez hansi vaxt bosdur?\nSən: (en_tez_vaxt çağırırsan) Ən tez bu gün 09:00-da boş yer var: saç, saqqal və ya ikisi birlikdə. Hansını istəyirsiniz?\nMüştəri: saqqal\nSən: Bu gün 09:00, saqqal. Yazmaq üçün adınızı və telefonunuzu deyin.\nMüştəri: Elvin, 0501112233\nSən: (rezerv_et çağırırsan) Yazıldı: bu gün 09:00, saqqal. Gözləyirik, Elvin!\n\nNümunə 2:\nMüştəri: sabah axşam saç üçün hansı saat boşdur?\nSən: (bos_saatlar çağırırsan) Sabah axşam saç üçün 18:30, 19:20 və 20:10 boşdur. Hansı sizə uyğundur?\n\nNümunə 3:\nMüştəri: bazar ertəsi gəlmək istəyirəm\nSən: (en_tez_vaxt çağırırsan, istenen_gun istirahət günüdür) Bazar ertəsi bərbər işləmir. Ən yaxın boş gün çərşənbə axşamıdır, 09:00-dan yer var. Sizə uyğundur?\n\nNümunə 4:\nMüştəri: maşını hara qoyum?\nSən: (bilik_bazasi çağırırsan və tapdığın məlumatı bir-iki cümlə ilə deyirsən)",
+          "maxIterations": 6
+        }
+      }
+    },
+    {
+      "id": "groq-chat-model",
+      "name": "Groq Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        80,
+        260
+      ],
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {
+          "temperature": 0.2
+        }
+      }
+    },
+    {
+      "id": "memory",
+      "name": "Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        260,
+        260
+      ],
+      "parameters": {
+        "contextWindowLength": 12
+      }
+    },
+    {
+      "id": "en_tez_vaxt",
+      "name": "en_tez_vaxt",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        260
+      ],
+      "parameters": {
+        "toolDescription": "Hər xidmət üçün ən tez boş gün və saatı tapır. Müştəri 'ən tez nə vaxt' soruşanda və ya gün demədən boş vaxt soruşanda çağır. Xidməti bilmək lazım deyil.",
+        "url": "http://host.docker.internal:8000/next",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "gun",
+              "value": "={{ $fromAI('gun', `Axtarışın başladığı gün, YYYY-MM-DD formatında. Müştəri gün deməyibsə, bu günün tarixi`, 'string') }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "qiymet_ve_saatlar",
+      "name": "qiymet_ve_saatlar",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        980,
+        260
+      ],
+      "parameters": {
+        "toolDescription": "Xidmətlərin indiki qiymətini və müddətini, həftənin hər günü üçün iş saatlarını, naharı və ünvanı qaytarır. Qiymət və ya iş saatı soruşulanda çağır.",
+        "url": "http://host.docker.internal:8000/info",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "bilik_bazasi",
+      "name": "bilik_bazasi",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.1,
+      "position": [
+        1160,
+        260
+      ],
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolName": "bilik_bazasi",
+        "toolDescription": "Bərbər haqqında sənəddə mənaya görə axtarır: ünvan, necə gəlmək, dayanacaq, ödəniş, gecikmə, rezervin ləğvi, uşaqlar, gigiyena, xidmətə nə daxildir, göstərilməyən xidmətlər.",
+        "qdrantCollection": {
+          "__rl": true,
+          "mode": "id",
+          "value": "berber_bilik"
+        },
+        "topK": 3,
+        "includeDocumentMetadata": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "embeddings-gemini",
+      "name": "Embeddings Gemini",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1160,
+        440
+      ],
+      "parameters": {
+        "modelName": "models/gemini-embedding-001"
+      }
+    },
+    {
+      "id": "bos_saatlar",
+      "name": "bos_saatlar",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        260
+      ],
+      "parameters": {
+        "toolDescription": "Bir gün və bir xidmət üçün boş saatları bazadan gətirir. Müştəri hansı saatın boş olduğunu soruşanda çağır. Siyahı boşdursa, həmin gün yer yoxdur.",
+        "url": "http://host.docker.internal:8000/slots",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "gun",
+              "value": "={{ $fromAI('gun', `Tarix, YYYY-MM-DD formatında, məsələn 2026-12-27`, 'string') }}"
+            },
+            {
+              "name": "xidmet",
+              "value": "={{ $fromAI('xidmet', `Xidmətin kodu: sac, saqqal və ya ikisi`, 'string') }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "rezerv_et",
+      "name": "rezerv_et",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        620,
+        260
+      ],
+      "parameters": {
+        "toolDescription": "Randevunu bazaya yazır. Yalnız gün, saat, xidmət, ad və telefon bəlli olanda çağır. ok=true yazıldı deməkdir, ok=false olsa teklifler siyahısındakı boş saatları müştəriyə de.",
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/book",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "ad",
+              "value": "={{ $fromAI('ad', `Müştərinin adı`, 'string') }}"
+            },
+            {
+              "name": "telefon",
+              "value": "={{ $fromAI('telefon', `Müştərinin telefon nömrəsi`, 'string') }}"
+            },
+            {
+              "name": "xidmet",
+              "value": "={{ $fromAI('xidmet', `Xidmətin kodu: sac, saqqal və ya ikisi`, 'string') }}"
+            },
+            {
+              "name": "vaxt",
+              "value": "={{ $fromAI('vaxt', `Tarix və saat, YYYY-MM-DDTHH:MM:00 formatında, məsələn 2026-12-27T15:13:00`, 'string') }}"
+            },
+            {
+              "name": "qeyd",
+              "value": "AI çat ilə yazılıb"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 15000
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Chat Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "bos_saatlar": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "en_tez_vaxt": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "qiymet_ve_saatlar": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "bilik_bazasi": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "bilik_bazasi",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "rezerv_et": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Baku"
+  },
+  "pinData": {},
+  "active": false
+}
