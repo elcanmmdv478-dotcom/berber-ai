@@ -8,6 +8,26 @@ A working proof of concept I built for my own barber, who arranges appointments 
 - **Three answer paths:** ready answers from Redis with no AI call, RAG on Qdrant for the shop's rules, and the agent for everything else.
 - **Evaluated by hand on 10 questions:** 9 were right the first time. The miss (the agent ignored closed days) was fixed in both the prompt and the API. See `FDE_PILOT.md`.
 
+## Screenshots
+
+![Home page of the booking site](docs/home.png)
+
+| Choose a service | Pick any minute |
+|---|---|
+| ![Three illustrated services with prices](docs/services.png) | ![Hour and minute wheels](docs/time.png) |
+
+**AI assistant** listing free times from the database, then booking one:
+
+![Chat with the AI assistant in Azerbaijani](docs/chat.png)
+
+**Barber's panel:** new bookings and working hours:
+
+| Bookings | Working hours |
+|---|---|
+| ![New booking in the barber's panel](docs/panel.png) | ![Working hours for each day](docs/hours.png) |
+
+## About the project
+
 **Stack:** Python, FastAPI, SQLAlchemy, PostgreSQL, Redis, n8n, Qdrant, Gemini embeddings, Groq, LangChain, Docker, plain HTML/CSS/JS.
 
 **Status:** runs on one computer and has not been piloted with real customers yet. Built with Claude as an AI coding assistant, as a project for the LTC Lab "AI - Stella" course. The rest of this README is in Azerbaijani.
